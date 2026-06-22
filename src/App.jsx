@@ -1,62 +1,63 @@
-import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchProducts } from './services/api';
+import { useCartStore } from './store';
+import AddProductForm from './AddProductForm';
 
-// 📞 API se data laane ka function
-const fetchAllProducts = async () => {
-  const response = await fetch('https://fakestoreapi.com/products');
-  if (!response.ok) throw new Error('Network error');
-  const data = await response.json();
-  return data;
-};
+// ------ Product Card (Andar hi Add to Cart button bhi hai) ------
+function ProductCard({ product }) {
+  const addToCart = useCartStore((state) => state.addToCart);
 
-// 🃏 Ek product ka card
-const ProductCard = ({ product }) => {
   return (
-    <div style={{ border: '1px solid #ccc', borderRadius: '10px', padding: '15px', margin: '10px', display: 'inline-block', width: '200px', backgroundColor:'#fff' }}>
-      <img src={product.image} alt={product.title} style={{ width: '100%', height: '150px', objectFit: 'contain' }} />
-      <h4>{product.title.slice(0, 20)}...</h4>
-      <p><b>${product.price}</b></p>
-      <p>⭐ {product.rating?.rate}</p>
+    <div style={{ border: '1px solid #ddd', borderRadius: '8px', padding: '15px', margin: '10px', width: '200px', textAlign: 'center' }}>
+      <img src={product.image} alt={product.title} style={{ width: '100px', height: '100px', objectFit: 'contain' }} />
+      <h4 style={{ fontSize: '14px' }}>{product.title.slice(0, 20)}...</h4>
+      <p style={{ fontWeight: 'bold', color: 'green' }}>${product.price}</p>
+      <button 
+        onClick={() => addToCart(product)} 
+        style={{ backgroundColor: '#007bff', color: 'white', border: 'none', padding: '8px 12px', borderRadius: '4px', cursor: 'pointer' }}
+      >
+        🛒 Add to Cart
+      </button>
     </div>
   );
-};
+}
 
-// 🏠 Main App component
+// ------ Main App ------
 function App() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // React Query se data laao
+  const { data: products, isLoading, error } = useQuery({
+    queryKey: ['products'],
+    queryFn: fetchProducts,
+  });
 
-  useEffect(() => {
-    const getData = async () => {
-      try {
-        setLoading(true);
-        const data = await fetchAllProducts();
-        setProducts(data);
-        setLoading(false);
-      } catch (err) {
-        setError('Internet ya API mein problem hai 😢');
-        setLoading(false);
-      }
-    };
-    getData();
-  }, []);
+  // Zustand store se cart count lo
+  const cart = useCartStore((state) => state.cart);
+  const cartCount = cart.reduce((total, item) => total + item.qty, 0);
 
-  // ⏳ Loading
-  if (loading) return <h1 style={{textAlign:'center', marginTop:'50px'}}>⏳ Loading... Ruko zara!</h1>;
-  
-  // ❌ Error
-  if (error) return <h1 style={{textAlign:'center', color:'red', marginTop:'50px'}}>❌ {error}</h1>;
-  
-  // 📭 No data
-  if (products.length === 0) return <h1 style={{textAlign:'center', marginTop:'50px'}}>📭 Koi product nahi mila</h1>;
+  // Loading
+  if (isLoading) {
+    return <h1 style={{ textAlign: 'center', marginTop: '50px' }}>⏳ Loading ho raha hai...</h1>;
+  }
 
-  // ✅ Products dikhana
+  // Error
+  if (error) {
+    return <h1 style={{ textAlign: 'center', color: 'red', marginTop: '50px' }}>❌ Error! API se data nahi aya.</h1>;
+  }
+
+  // Success - Data aa gaya
   return (
-    <div style={{ textAlign: 'center', padding: '20px' }}>
-      <h1 style={{ borderBottom: '3px solid blue', display: 'inline-block', paddingBottom: '10px' }}>
-        🛍️ Mere Products
-      </h1>
-      <div style={{ marginTop: '20px' }}>
+    <div style={{ padding: '20px' }}>
+      {/* Cart Counter */}
+      <div style={{ textAlign: 'right', fontSize: '20px', marginBottom: '10px', background: '#f8f9fa', padding: '10px', borderRadius: '8px' }}>
+        🛍️ Cart Items: <b>{cartCount}</b> 
+        <button onClick={() => useCartStore.getState().clearCart()} style={{ marginLeft: '10px', background: 'red', color: 'white', border: 'none', padding: '4px 10px', borderRadius: '4px', cursor: 'pointer' }}>Clear</button>
+      </div>
+      
+      {/* Form (React Hook Form + Zod) */}
+      <AddProductForm />
+
+      {/* Products Cards */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
