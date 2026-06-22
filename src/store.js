@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
 export const useCartStore = create((set) => ({
+  // Cart (pehle se)
   cart: [],
-
   addToCart: (product) =>
     set((state) => {
       const existingItem = state.cart.find((item) => item.id === product.id);
@@ -15,11 +15,14 @@ export const useCartStore = create((set) => ({
       }
       return { cart: [...state.cart, { ...product, qty: 1 }] };
     }),
-
   removeFromCart: (id) =>
     set((state) => ({
       cart: state.cart.filter((item) => item.id !== id),
     })),
-
   clearCart: () => set({ cart: [] }),
+
+  // Auth (NAYA part)
+  isAuthenticated: false,
+  login: () => set({ isAuthenticated: true }),
+  logout: () => set({ isAuthenticated: false }),
 }));
