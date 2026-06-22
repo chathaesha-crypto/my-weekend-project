@@ -2,8 +2,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useCartStore } from './store';
+import { useState } from 'react';
 
-// Zod Schema (Validation Rules)
 const productSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
   price: z
@@ -13,6 +13,7 @@ const productSchema = z.object({
 
 function AddProductForm() {
   const addToCart = useCartStore((state) => state.addToCart);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
@@ -23,7 +24,11 @@ function AddProductForm() {
     resolver: zodResolver(productSchema),
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
+    setIsSubmitting(true); // Button disable
+    
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    
     const newProduct = {
       id: Date.now(),
       title: data.name,
@@ -32,6 +37,7 @@ function AddProductForm() {
     };
     addToCart(newProduct);
     reset();
+    setIsSubmitting(false);
     alert('Product added to cart!');
   };
 
@@ -51,8 +57,20 @@ function AddProductForm() {
           {errors.price && <p style={{ color: 'red', margin: '4px 0' }}>⚠️ {errors.price.message}</p>}
         </div>
 
-        <button type="submit" style={{ background: '#28a745', color: 'white', padding: '10px 20px', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-          ✅ Add Product
+        <button 
+          type="submit" 
+          disabled={isSubmitting}
+          style={{ 
+            width: '100%', 
+            padding: '10px', 
+            background: isSubmitting ? '#6c757d' : '#28a745', 
+            color: 'white', 
+            border: 'none', 
+            borderRadius: '4px', 
+            cursor: isSubmitting ? 'not-allowed' : 'pointer' 
+          }}
+        >
+          {isSubmitting ? '⏳ Adding...' : '✅ Add Product'}
         </button>
       </form>
     </div>
